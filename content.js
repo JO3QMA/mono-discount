@@ -3,8 +3,10 @@
   const ANNOTATION_ATTR = 'data-monoprice-annotation';
   const STORAGE_KEY = 'campaign_code_value';
   const STORAGE_KEY_DISCOUNT = 'discount_rate_percent';
+  const STORAGE_KEY_TAX = 'tax_rate_percent';
 
   let discountRate = DISCOUNT_RATE;
+  let taxRate = 0.10;
 
   const isElement = (node) => node && node.nodeType === Node.ELEMENT_NODE;
 
@@ -38,7 +40,8 @@
   const computeDiscountedPrice = (price) => {
     if (!Number.isFinite(price)) return null;
     const discounted = Math.round(price * (1 - discountRate));
-    return discounted;
+    const taxIncluded = Math.round(discounted * (1 + taxRate));
+    return taxIncluded;
   };
 
   const annotatePriceElement = (el) => {
@@ -56,7 +59,7 @@
     const discounted = computeDiscountedPrice(price);
     if (!discounted) return;
 
-    const percentLabel = `${Math.round(discountRate * 100)}%`;
+    const percentLabel = `${Math.round(discountRate * 100)}%税込`;
 
     // Strike-through original price
     el.style.textDecoration = 'line-through';
@@ -161,18 +164,26 @@
     });
   };
 
-  const loadDiscountRate = async () => {
+  const loadSettings = async () => {
     try {
-      const { [STORAGE_KEY_DISCOUNT]: pct } = await chrome.storage.sync.get({ [STORAGE_KEY_DISCOUNT]: 15 });
-      const numeric = Number(pct);
-      if (Number.isFinite(numeric)) {
-        const clamped = Math.max(0, Math.min(100, numeric));
+      const { [STORAGE_KEY_DISCOUNT]: pct, [STORAGE_KEY_TAX]: tax } = await chrome.storage.sync.get({ [STORAGE_KEY_DISCOUNT]: 15, [STORAGE_KEY_TAX]: 10 });
+      const discountNumeric = Number(pct);
+      const taxNumeric = Number(tax);
+      if (Number.isFinite(discountNumeric)) {
+        const clamped = Math.max(0, Math.min(100, discountNumeric));
         discountRate = clamped / 100;
       } else {
         discountRate = DISCOUNT_RATE;
       }
+      if (Number.isFinite(taxNumeric)) {
+        const clamped = Math.max(0, Math.min(100, taxNumeric));
+        taxRate = clamped / 100;
+      } else {
+        taxRate = 0.10;
+      }
     } catch (_e) {
       discountRate = DISCOUNT_RATE;
+      taxRate = 0.10;
     }
   };
 
@@ -197,14 +208,14 @@
   // Run when DOM is ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      loadDiscountRate().then(() => {
+      loadSettings().then(() => {
         scanInitial();
         observeMutations();
         tryFillCampaignCode();
       });
     });
   } else {
-    loadDiscountRate().then(() => {
+    loadSettings().then(() => {
       scanInitial();
       observeMutations();
       tryFillCampaignCode();
