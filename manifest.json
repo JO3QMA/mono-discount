@@ -3,6 +3,13 @@
   "name": "Monotaro Price Discount Viewer",
   "version": "1.0.0",
   "description": "monotaro.comで販売価格の後ろに15%引きの価格を表示します。",
+  "permissions": [
+    "storage"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "content_scripts": [
     {
       "matches": [
